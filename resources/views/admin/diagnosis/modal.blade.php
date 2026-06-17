@@ -1,5 +1,5 @@
 <div id="diagnosisModal"
-     x-data="{ open:false, form: { diagnosis_id: 0, symptom_id: '', diagnosis: '', associated_symptoms: [], progression: '', severity: '', age: '', gender: '', risk_factors: '' } }"
+     x-data="{ open:false, form: { diagnosis_id: 0, symptom_id: [], diagnosis: '', associated_symptoms: [], progression: '', severity: '', age: '', gender: '', risk_factors: '' } }"
      x-show="open"
      class="fixed inset-0 flex items-center justify-center z-50 overflow-y-auto"
      style="display:none">
@@ -27,13 +27,12 @@
             <!-- Primary Symptom Selection -->
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1.5 flex items-center gap-1">
-                    <span>Primary Symptom</span> 
+                    <span>Primary Symptom(s)</span> 
                     <span class="text-red-500 font-bold">*</span>
                 </label>
-                <select name="symptom_id" id="symptom_id"
-                        x-model="form.symptom_id"
-                        class="form-input select2 w-full">
-                    <option value="">Select Symptom</option>
+                <select name="symptom_id[]" id="symptom_id"
+                        multiple="multiple"
+                        class="form-input w-full">
                     @foreach($symptoms as $sym)
                         <option value="{{ $sym->id }}">{{ $sym->category->name ?? 'Unknown Organ' }} -> {{ $sym->name }}</option>
                     @endforeach
@@ -147,7 +146,7 @@
 </script>
 
 <div id="deleteDiagnosisModal"
-     x-data="{ open: false, deleteId: null }"
+     x-data="{ open: false, deleteId: null, isAll: false }"
      x-show="open"
      class="fixed inset-0 flex items-center justify-center z-50"
      style="display:none">
@@ -155,14 +154,14 @@
     <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" @click="open=false"></div>
 
     <div class="bg-white p-6 rounded-xl shadow-xl w-[400px] relative z-10 border border-gray-100">
-        <h2 class="text-lg font-bold mb-3 text-gray-800">Confirm Delete</h2>
-        <p class="text-gray-600 mb-6 text-sm">Are you sure you want to delete this diagnosis mapping? This action cannot be undone.</p>
+        <h2 class="text-lg font-bold mb-3 text-gray-800" x-text="isAll ? 'Confirm Delete All' : 'Confirm Delete'">Confirm Delete</h2>
+        <p class="text-gray-600 mb-6 text-sm" x-text="isAll ? 'Are you sure you want to delete ALL diagnoses? This action cannot be undone.' : 'Are you sure you want to delete this diagnosis mapping? This action cannot be undone.'">Are you sure you want to delete this diagnosis mapping? This action cannot be undone.</p>
 
         <div class="flex justify-end gap-3 pt-3 border-t border-gray-50">
             <button @click="open=false"
                 class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition">Cancel</button>
 
-            <button @click="deleteDiagnosis(deleteId)"
+            <button @click="isAll ? deleteAllDiagnosis() : deleteDiagnosis(deleteId)"
                 class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition shadow-md shadow-red-600/10">
                 Delete
             </button>

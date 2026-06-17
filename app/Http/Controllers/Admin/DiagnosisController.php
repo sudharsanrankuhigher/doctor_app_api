@@ -49,7 +49,7 @@ class DiagnosisController extends Controller
     public function save(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'symptom_id' => 'required|exists:sub_categories,id',
+            'symptom_id' => 'required',
             'diagnosis' => 'required|string|max:255',
             'associated_symptoms' => 'nullable|array',
             'associated_symptoms.*' => 'exists:associated_symptoms,id',
@@ -66,34 +66,67 @@ class DiagnosisController extends Controller
                 'errors' => $validator->errors()
             ], 422);
         }
+
+        $symptomIds = $request->symptom_id;
+        if (!is_array($symptomIds)) {
+            $symptomIds = [$symptomIds];
+        }
  
         if (!empty($request->diagnosis_id)) {
             $diagnosisObj = Diagnosis::find($request->diagnosis_id);
+            if (!$diagnosisObj) {
+                return response()->json(['success' => false, 'message' => 'Diagnosis not found'], 404);
+            }
+
+            // Update the original record with the first entry
+            $diagnosisObj->symptom_id = $symptomIds[0];
+            $diagnosisObj->diagnosis = $request->diagnosis;
+            $diagnosisObj->associated_symptoms = $request->associated_symptoms ?? [];
+            $diagnosisObj->progression = $request->progression;
+            $diagnosisObj->severity = $request->severity;
+            $diagnosisObj->age = $request->age;
+            $diagnosisObj->gender = $request->gender;
+            $diagnosisObj->risk_factors = $request->risk_factors;
+            $diagnosisObj->save();
+
+            // Create remaining entries if more than one symptom_id is selected
+            for ($i = 1; $i < count($symptomIds); $i++) {
+                Diagnosis::create([
+                    'symptom_id' => $symptomIds[$i],
+                    'diagnosis' => $request->diagnosis,
+                    'associated_symptoms' => $request->associated_symptoms ?? [],
+                    'progression' => $request->progression,
+                    'severity' => $request->severity,
+                    'age' => $request->age,
+                    'gender' => $request->gender,
+                    'risk_factors' => $request->risk_factors,
+                ]);
+            }
+
             $message = 'Diagnosis updated successfully';
+            $returnData = $diagnosisObj;
         } else {
-            $diagnosisObj = new Diagnosis();
-            $message = 'Diagnosis saved successfully';
+            // Create new entries
+            $returnData = null;
+            foreach ($symptomIds as $symptomId) {
+                $returnData = Diagnosis::create([
+                    'symptom_id' => $symptomId,
+                    'diagnosis' => $request->diagnosis,
+                    'associated_symptoms' => $request->associated_symptoms ?? [],
+                    'progression' => $request->progression,
+                    'severity' => $request->severity,
+                    'age' => $request->age,
+                    'gender' => $request->gender,
+                    'risk_factors' => $request->risk_factors,
+                ]);
+            }
+            $message = 'Diagnoses saved successfully';
         }
- 
-        if (!$diagnosisObj) {
-            return response()->json(['success' => false, 'message' => 'Diagnosis not found'], 404);
-        }
- 
-        $diagnosisObj->symptom_id = $request->symptom_id;
-        $diagnosisObj->diagnosis = $request->diagnosis;
-        $diagnosisObj->associated_symptoms = $request->associated_symptoms ?? [];
-        $diagnosisObj->progression = $request->progression;
-        $diagnosisObj->severity = $request->severity;
-        $diagnosisObj->age = $request->age;
-        $diagnosisObj->gender = $request->gender;
-        $diagnosisObj->risk_factors = $request->risk_factors;
- 
-        $diagnosisObj->save();
  
         return response()->json([
             'success' => true,
             'message' => $message,
-            'data' => $diagnosisObj
+            'data' => $returnData
         ]);
     }
  
@@ -113,6 +146,15 @@ class DiagnosisController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Diagnosis deleted successfully'
+        ]);
+    }
+
+    public function deleteAll(Request $request)
+    {
+        Diagnosis::query()->delete();
+        return response()->json([
+            'success' => true,
+            'message' => 'All Diagnoses deleted successfully'
         ]);
     }
 }

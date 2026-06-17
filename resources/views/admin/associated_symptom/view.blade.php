@@ -10,6 +10,9 @@
                         <a href="{{ route('view.associated_symptom') }}" class="bg-gray-500 text-white px-4 py-1.5 rounded text-sm hover:bg-gray-600 transition font-medium flex items-center justify-center">Clear</a>
                     @endif
                 </form>
+                <button id="deleteAllAssocBtn" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded text-sm font-medium transition whitespace-nowrap shadow-md shadow-red-600/10">
+                    Delete All
+                </button>
                 <button id="createAssocSymptomBtn" class="bg-[#373752] hover:bg-[#2a2a3f] text-white px-4 py-2 rounded text-sm font-medium transition whitespace-nowrap">
                     Create
                 </button>

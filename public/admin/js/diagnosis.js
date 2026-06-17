@@ -2,7 +2,7 @@ $(document).ready(function () {
  
     $('#symptom_id').select2({
         dropdownParent: $('#diagnosisModal'),
-        placeholder: "Select Primary Symptom",
+        placeholder: "Select Primary Symptom(s)",
         width: '100%'
     });
 
@@ -20,26 +20,37 @@ $(document).ready(function () {
         alpine.form.associated_symptoms = rawValues.map(v => parseInt(v));
     });
 
-    function populateAssociatedSymptoms(symptomId, selectedValues = []) {
+    function populateAssociatedSymptoms(symptomIds, selectedValues = []) {
+        if (!Array.isArray(symptomIds)) {
+            symptomIds = symptomIds ? [symptomIds] : [];
+        }
+
         let options = '';
         let map = window.associatedSymptomsMap || {};
-        let list = map[symptomId] || [];
         let normalizedSelected = selectedValues.map(v => v.toString());
+        let addedIds = new Set();
 
-        list.forEach(function (item) {
-            let isSelected = normalizedSelected.includes(item.id.toString()) ? ' selected' : '';
-            options += '<option value="' + item.id + '"' + isSelected + '>' + item.associated_symptom + '</option>';
+        symptomIds.forEach(function (symptomId) {
+            let list = map[symptomId] || [];
+            list.forEach(function (item) {
+                if (!addedIds.has(item.id)) {
+                    addedIds.add(item.id);
+                    let isSelected = normalizedSelected.includes(item.id.toString()) ? ' selected' : '';
+                    options += '<option value="' + item.id + '"' + isSelected + '>' + item.associated_symptom + '</option>';
+                }
+            });
         });
 
         $('#associated_symptoms').html(options).trigger('change');
     }
 
     $('#symptom_id').on('change', function () {
-        let symptomId = $(this).val();
+        let symptomIds = $(this).val() || [];
         let modal = document.getElementById("diagnosisModal");
         if (modal) {
             let alpine = Alpine.$data(modal);
-            populateAssociatedSymptoms(symptomId, alpine.form.associated_symptoms || []);
+            alpine.form.symptom_id = symptomIds;
+            populateAssociatedSymptoms(symptomIds, alpine.form.associated_symptoms || []);
         }
     });
 
@@ -50,7 +61,7 @@ $(document).ready(function () {
  
         alpine.form = {
             diagnosis_id: 0,
-            symptom_id: '',
+            symptom_id: [],
             diagnosis: '',
             associated_symptoms: [],
             progression: '',
@@ -62,7 +73,7 @@ $(document).ready(function () {
  
         alpine.open = true;
         setTimeout(() => {
-            $('#symptom_id').val('').trigger('change');
+            $('#symptom_id').val([]).trigger('change');
             $('#associated_symptoms').val([]).trigger('change');
         }, 100);
  
@@ -77,7 +88,7 @@ $(document).ready(function () {
         let alpine = Alpine.$data(modal);
  
         alpine.form.diagnosis_id = $(this).data("id");
-        alpine.form.symptom_id = $(this).data("symptom_id");
+        alpine.form.symptom_id = [$(this).data("symptom_id")];
         alpine.form.diagnosis = $(this).data("diagnosis");
         
         let assoc = $(this).data("associated_symptoms");
@@ -111,7 +122,8 @@ $(document).ready(function () {
     $(document).on("submit", "#diagnosisForm", function (e) {
         e.preventDefault();
  
-        if ($("select[name='symptom_id']").val() === "") {
+        let symptomIds = $("#symptom_id").val();
+        if (!symptomIds || symptomIds.length === 0) {
             showToast("Primary symptom is required", "error", 2000);
             return;
         }
@@ -134,7 +146,7 @@ $(document).ready(function () {
                     alpine.open = false;
                     alpine.form = {
                         diagnosis_id: 0,
-                        symptom_id: '',
+                        symptom_id: [],
                         diagnosis: '',
                         associated_symptoms: [],
                         progression: '',
@@ -145,6 +157,7 @@ $(document).ready(function () {
                     };
  
                     document.getElementById("diagnosisForm").reset();
+                    $('#symptom_id').val([]).trigger('change');
                     $('#associated_symptoms').val([]).trigger('change');
                     reloadDiagnosisList();
                 }, 500);
@@ -161,6 +174,17 @@ $(document).ready(function () {
         let alpine = Alpine.$data(modal);
  
         alpine.deleteId = $(this).data("id");
+        alpine.isAll = false;
+        alpine.open = true;
+    });
+
+    // ==== OPEN DELETE ALL MODAL ====
+    $(document).on("click", "#deleteAllDiagnosisBtn", function () {
+        let modal = document.querySelector('#deleteDiagnosisModal');
+        let alpine = Alpine.$data(modal);
+ 
+        alpine.deleteId = null;
+        alpine.isAll = true;
         alpine.open = true;
     });
  
@@ -177,6 +201,27 @@ $(document).ready(function () {
             function (res) {
                 if (res.success) {
                     showToast("Diagnosis deleted successfully!", "success", 2000);
+                    reloadDiagnosisList();
+                } else {
+                    showToast(res.message, "error", 2000);
+                }
+                alpine.open = false;
+            }
+        );
+    };
+
+    // ==== DELETE ALL ACTION ====
+    window.deleteAllDiagnosis = function () {
+        let modal = document.querySelector('#deleteDiagnosisModal');
+        let alpine = Alpine.$data(modal);
+ 
+        sendRequest(
+            "/admin/diagnosis/delete-all",
+            {},
+            "POST",
+            function (res) {
+                if (res.success) {
+                    showToast("All Diagnoses deleted successfully!", "success", 2000);
                     reloadDiagnosisList();
                 } else {
                     showToast(res.message, "error", 2000);

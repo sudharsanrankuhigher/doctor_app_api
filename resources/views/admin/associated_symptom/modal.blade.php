@@ -1,5 +1,5 @@
 <div id="assocModal"
-     x-data="{ open:false, form: { associated_symptom_id: 0, symptom_id: '', associated_symptom: '' } }"
+     x-data="{ open:false, form: { associated_symptom_id: 0, symptom_id: [], associated_symptom: [] } }"
      x-show="open"
      class="fixed inset-0 flex items-center justify-center z-50 overflow-y-auto"
      style="display:none">
@@ -27,29 +27,31 @@
             <!-- Primary Symptom Selection Dropdown -->
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1.5 flex items-center gap-1">
-                    <span>Primary Symptom</span> 
+                    <span>Primary Symptom(s)</span> 
                     <span class="text-red-500 font-bold">*</span>
                 </label>
-                <select name="symptom_id" id="symptom_id"
-                        x-model="form.symptom_id"
-                        class="form-input select2 w-full">
-                    <option value="">Select Symptom</option>
+                <select name="symptom_id[]" id="symptom_id"
+                        multiple="multiple"
+                        class="form-input w-full">
                     @foreach($symptoms as $sym)
                         <option value="{{ $sym->id }}">{{ $sym->category->name ?? 'Unknown Organ' }} -> {{ $sym->name }}</option>
                     @endforeach
                 </select>
             </div>
 
-            <!-- Associated Symptom Text Input -->
+            <!-- Associated Symptom Selection Dropdown -->
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1.5 flex items-center gap-1">
-                    <span>Associated Symptom Name</span>
+                    <span>Associated Symptom Name(s)</span>
                     <span class="text-red-500 font-bold">*</span>
                 </label>
-                <input type="text" name="associated_symptom"
-                       x-model="form.associated_symptom"
-                       placeholder="Enter associated symptom name (e.g. Fever, Nausea)"
-                       class="form-input w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#373752] focus:ring-4 focus:ring-[#373752]/10 transition-all duration-200">
+                <select name="associated_symptom[]" id="associated_symptom"
+                        multiple="multiple"
+                        class="form-input w-full">
+                    @foreach($existingAssociatedSymptoms as $sugg)
+                        <option value="{{ $sugg }}">{{ $sugg }}</option>
+                    @endforeach
+                </select>
             </div>
 
             <!-- Buttons -->
@@ -70,7 +72,7 @@
 
 
 <div id="deleteAssocModal"
-     x-data="{ open: false, deleteId: null }"
+     x-data="{ open: false, deleteId: null, isAll: false }"
      x-show="open"
      class="fixed inset-0 flex items-center justify-center z-50"
      style="display:none">
@@ -78,14 +80,14 @@
     <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" @click="open=false"></div>
 
     <div class="bg-white p-6 rounded-xl shadow-xl w-[400px] relative z-10 border border-gray-100">
-        <h2 class="text-lg font-bold mb-3 text-gray-800">Confirm Delete</h2>
-        <p class="text-gray-600 mb-6 text-sm">Are you sure you want to delete this associated symptom mapping? This action cannot be undone.</p>
+        <h2 class="text-lg font-bold mb-3 text-gray-800" x-text="isAll ? 'Confirm Delete All' : 'Confirm Delete'">Confirm Delete</h2>
+        <p class="text-gray-600 mb-6 text-sm" x-text="isAll ? 'Are you sure you want to delete ALL associated symptoms? This action cannot be undone.' : 'Are you sure you want to delete this associated symptom mapping? This action cannot be undone.'">Are you sure you want to delete this associated symptom mapping? This action cannot be undone.</p>
 
         <div class="flex justify-end gap-3 pt-3 border-t border-gray-50">
             <button @click="open=false"
                 class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition">Cancel</button>
 
-            <button @click="deleteAssoc(deleteId)"
+            <button @click="isAll ? deleteAllAssoc() : deleteAssoc(deleteId)"
                 class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition shadow-md shadow-red-600/10">
                 Delete
             </button>
@@ -106,6 +108,23 @@
         background-color: #fff !important;
         transition: all 0.2s ease-in-out !important;
         box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .select2-container--default .select2-selection--multiple .select2-selection__choice {
+        background-color: #f3f4f6 !important;
+        border: 1px solid #e5e7eb !important;
+        border-radius: 0.375rem !important;
+        padding: 0.2rem 0.5rem !important;
+        font-size: 0.85rem !important;
+        color: #373752 !important;
+        margin-top: 4px !important;
+    }
+
+    .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+        border-right: 1px solid #e5e7eb !important;
+        color: #ef4444 !important;
+        padding-right: 4px !important;
+        margin-right: 4px !important;
     }
 
     .select2-container--default .select2-selection--single:focus-within,

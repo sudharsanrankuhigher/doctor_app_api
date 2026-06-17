@@ -10,6 +10,9 @@
                         <a href="{{ route('view.category') }}" class="bg-gray-500 text-white px-4 py-1.5 rounded text-sm hover:bg-gray-600 transition font-medium flex items-center justify-center">Clear</a>
                     @endif
                 </form>
+                <button id="deleteSelectedCategoryBtn" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded text-sm font-medium transition whitespace-nowrap shadow-md shadow-red-600/10 hidden">
+                    Delete Selected (<span id="selectedCategoriesCount">0</span>)
+                </button>
                 <button id="createCategoryBtn" class="bg-[#373752] text-white px-4 py-2 rounded text-sm font-medium hover:bg-[#2a2a3f] transition whitespace-nowrap">
                     Create
                 </button>
@@ -20,6 +23,9 @@
             <table class="w-full text-sm text-left text-gray-700 border-collapse">
                 <thead>
                 <tr class="bg-[#373752] text-white text-sm uppercase tracking-wider">
+                    <th class="px-3 py-2 w-10 text-center">
+                        <input type="checkbox" id="selectAllCategories" class="rounded border-gray-300 text-[#373752] focus:ring-[#373752]">
+                    </th>
                     <th class="px-3 py-2">ID</th>
                     <th class="px-3 py-2">Name</th>
                     <th class="px-3 py-2">Created Date</th>
@@ -30,6 +36,9 @@
                 <tbody id="categoryTableBody" class="divide-y divide-gray-200">
                 @foreach($categories as $category)
                     <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-4 py-3 text-center">
+                            <input type="checkbox" value="{{ $category->id }}" class="category-checkbox rounded border-gray-300 text-[#373752] focus:ring-[#373752]">
+                        </td>
                         <td class="px-4 py-3 font-medium text-gray-900">
                             {{ $category->id }}
                         </td>

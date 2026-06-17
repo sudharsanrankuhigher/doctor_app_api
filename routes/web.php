@@ -36,6 +36,7 @@ Route::prefix('admin')->group(function () {
             Route::get('/list', 'view')->name('view.category');
             Route::post('/save', 'save')->name('save.category');
             Route::post('/delete', 'destroy')->name('delete.category');
+            Route::post('/delete-bulk', 'destroyBulk')->name('deleteBulk.category');
         });
 
         //subcategory
@@ -59,6 +60,7 @@ Route::prefix('admin')->group(function () {
             Route::get('/list', 'view')->name('view.diagnosis');
             Route::post('/save', 'save')->name('save.diagnosis');
             Route::post('/delete', 'destroy')->name('delete.diagnosis');
+            Route::post('/delete-all', 'deleteAll')->name('deleteAll.diagnosis');
         });
 
         //associated symptoms
@@ -66,6 +68,7 @@ Route::prefix('admin')->group(function () {
             Route::get('/list', 'view')->name('view.associated_symptom');
             Route::post('/save', 'save')->name('save.associated_symptom');
             Route::post('/delete', 'destroy')->name('delete.associated_symptom');
+            Route::post('/delete-all', 'deleteAll')->name('deleteAll.associated_symptom');
         });
 
         //user list
